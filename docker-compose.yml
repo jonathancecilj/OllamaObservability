@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  ollama-proxy:
+    build: ./proxy
+    container_name: ollama-proxy
+    ports:
+      - "8000:8000"
+    environment:
+      # Change this to the actual IP of the Mac Studio running Ollama
+      - OLLAMA_HOST=http://10.0.0.172:11434 
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+        reservations:
+          memory: 32M
+
+  victoriametrics:
+    image: victoriametrics/victoria-metrics:v1.93.0
+    container_name: victoriametrics
+    ports:
+      - "8428:8428"
+    volumes:
+      - vmdata:/victoria-metrics-data
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - "--promscrape.config=/etc/prometheus/prometheus.yml"
+      - "--retentionPeriod=14d"
+      # Aggressively tune VictoriaMetrics for 1GB Pi. Tells it to use max 10% of system RAM for cache.
+      - "--memory.allowedPercent=10" 
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 64M
+
+  grafana:
+    image: grafana/grafana-oss:10.1.5
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      # Disable features not needed for simple dashboards to save RAM
+      - GF_ALERTING_ENABLED=false
+      - GF_UNIFIED_ALERTING_ENABLED=false
+      - GF_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      - GF_PLUGINS_ENABLE_UPDATE_CHECK=false
+      - GF_LOG_LEVEL=warn
+      - GOMEMLIMIT=120MiB
+    volumes:
+      - grafana-data:/var/lib/grafana
+      # Auto-provision VictoriaMetrics as a data source
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      # Auto-provision dashboards
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards
+    depends_on:
+      - victoriametrics
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 150M
+        reservations:
+          memory: 100M
+
+volumes:
+  vmdata:
+  grafana-data:
