@@ -27,7 +27,7 @@ services:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
     command:
       - "--promscrape.config=/etc/prometheus/prometheus.yml"
-      - "--retentionPeriod=14d"
+      - "--retentionPeriod=45d"
       # Aggressively tune VictoriaMetrics for 1GB Pi. Tells it to use max 10% of system RAM for cache.
       - "--memory.allowedPercent=10" 
     restart: unless-stopped
