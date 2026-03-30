@@ -5,6 +5,8 @@ services:
     container_name: ollama-proxy
     ports:
       - "8000:8000"
+    volumes:
+      - proxy-data:/app/data
     environment:
       # Change this to the actual IP of the Mac Studio running Ollama
       - OLLAMA_HOST=http://10.0.0.172:11434 
@@ -71,3 +73,4 @@ services:
 volumes:
   vmdata:
   grafana-data:
+  proxy-data:
